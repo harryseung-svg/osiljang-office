@@ -1,2 +1,3 @@
 build_site.py
 deploy.sh
+build_workstatus.py

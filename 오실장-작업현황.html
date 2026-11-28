@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef0f4">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오실장 작업현황">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>오실장 작업현황</title>
+<style>
+  :root{
+    --bg:#eef0f4; --card:#ffffff; --ink:#15171d; --muted:#7c818f;
+    --line:#e8eaf0; --dark:#1e2231; --green:#0f9d58; --amber:#c47c07;
+    --gsoft:#e8f8ef; --asoft:#fdf3e2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Segoe UI","Malgun Gothic",system-ui,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(900px 520px at 50% -8%, #ffffff 0%, #eef0f4 46%, #e6e9ef 100%);
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+    padding:calc(20px + env(safe-area-inset-top)) 13px calc(34px + env(safe-area-inset-bottom));
+    display:flex; justify-content:center;
+  }
+  .app{width:100%;max-width:480px;word-break:keep-all}
+  a{color:#2557c7}
+
+  /* header */
+  .top{display:flex;align-items:center;gap:11px;padding:0 3px;margin-bottom:15px}
+  .logo{width:44px;height:44px;flex:none;border-radius:14px;background:var(--dark);color:#fff;
+    display:grid;place-items:center;font-size:17px;font-weight:800;letter-spacing:.4px;
+    box-shadow:0 8px 18px rgba(30,34,49,.22)}
+  .brand{min-width:0}
+  .brand h1{margin:0;font-size:21px;line-height:1.15;font-weight:800;letter-spacing:-.7px}
+  .brand p{margin:3px 0 0;font-size:12px;color:var(--muted);letter-spacing:-.2px}
+  .stamp{margin-left:auto;flex:none;background:#eef1f6;color:#5d6478;font-size:11px;font-weight:800;
+    padding:6px 9px;border-radius:999px;letter-spacing:-.1px}
+
+  /* summary */
+  .stats{display:flex;gap:8px;margin:0 0 13px}
+  .stat{flex:1;background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;
+    box-shadow:0 1px 2px rgba(16,20,32,.05)}
+  .stat b{display:block;font-size:19px;font-weight:800;letter-spacing:-.5px}
+  .stat span{display:block;font-size:10.5px;color:var(--muted);font-weight:700;margin-top:1px}
+  .stat.g b{color:var(--green)}
+  .stat.a b{color:var(--amber)}
+
+  /* filter tabs (radio + label, no script) */
+  .f{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .tabs{display:flex;gap:2px;background:#e4e7ee;border-radius:15px;padding:4px;margin-bottom:4px}
+  .tabs label{flex:1;text-align:center;font-size:13px;font-weight:800;color:#6b7280;
+    padding:9px 0;border-radius:12px;cursor:pointer;letter-spacing:-.3px;transition:background .15s,color .15s}
+  .tabs label small{font-size:10.5px;font-weight:800;opacity:.75;margin-left:3px}
+  #f-all:checked ~ .tabs label[for="f-all"],
+  #f-done:checked ~ .tabs label[for="f-done"],
+  #f-wait:checked ~ .tabs label[for="f-wait"],
+  #f-links:checked ~ .tabs label[for="f-links"]{
+    background:var(--dark);color:#fff;box-shadow:0 5px 12px rgba(30,34,49,.22)}
+
+  /* panels */
+  .panel{display:none}
+  #f-all:checked ~ .p-done, #f-all:checked ~ .p-wait, #f-all:checked ~ .p-links{display:block}
+  #f-done:checked ~ .p-done{display:block}
+  #f-wait:checked ~ .p-wait{display:block}
+  #f-links:checked ~ .p-links{display:block}
+  .sec-h{display:flex;align-items:center;gap:7px;margin:16px 4px 8px}
+  .sec-h h2{margin:0;font-size:12.5px;font-weight:800;color:#4c5364;letter-spacing:.1px}
+  .sec-h .n{font-size:10.5px;font-weight:800;color:#8b91a0;background:#e6e9ef;border-radius:999px;padding:2px 7px}
+  .sec-h .ln{flex:1;height:1px;background:var(--line)}
+
+  ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  li.row{background:var(--card);border-radius:16px;padding:12px 13px 13px;
+    box-shadow:0 1px 2px rgba(16,20,32,.05)}
+  li.row.done{border-left:3px solid rgba(15,157,88,.55)}
+  li.row.wait{border-left:3px solid rgba(196,124,7,.5)}
+  .hd{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .badge{font-size:10.5px;font-weight:800;letter-spacing:-.1px;padding:3px 8px;border-radius:999px}
+  .badge.done{background:var(--gsoft);color:var(--green)}
+  .badge.wait{background:var(--asoft);color:var(--amber)}
+  .when{margin-left:auto;font-size:11px;font-weight:700;color:#9096a5;letter-spacing:-.2px}
+  .t{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.4px;line-height:1.34}
+  .d{margin:3px 0 0;font-size:12.5px;color:#6d7381;line-height:1.45;letter-spacing:-.2px}
+  .lks{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .lk{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;
+    color:#2b3446;background:#f1f3f8;border:1px solid #e6e9f0;text-decoration:none;
+    padding:6px 10px;border-radius:999px;letter-spacing:-.2px}
+  .lk:before{content:"↗";font-size:10px;color:#8b93a5}
+
+  /* link cards */
+  li.lnk{background:var(--card);border-radius:16px;box-shadow:0 1px 2px rgba(16,20,32,.05)}
+  li.lnk a{display:flex;align-items:center;gap:10px;padding:13px;text-decoration:none;color:inherit}
+  .ic{width:34px;height:34px;flex:none;border-radius:11px;background:#f1f3f8;display:grid;place-items:center;font-size:14px}
+  .lt{min-width:0}
+  .lt b{display:block;font-size:14px;font-weight:800;letter-spacing:-.4px}
+  .lt span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;letter-spacing:-.2px}
+  .go{margin-left:auto;color:#b3b8c6;font-size:16px;font-weight:800}
+
+  .foot{margin:20px 4px 0;font-size:11px;color:#9aa0ae;line-height:1.6;letter-spacing:-.2px}
+  .foot b{color:#7d8391}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="logo">오실</div>
+    <div class="brand">
+      <h1>오실장 작업현황</h1>
+      <p>완료 · 대기 · 링크만 적습니다 · 공개판</p>
+    </div>
+    <div class="stamp">2026-11-28 15:30</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat g"><b>12</b><span>완료</span></div>
+    <div class="stat a"><b>11</b><span>대기</span></div>
+    <div class="stat"><b>5</b><span>링크</span></div>
+  </div>
+
+  <input class="f" type="radio" name="f" id="f-all" checked>
+  <input class="f" type="radio" name="f" id="f-done">
+  <input class="f" type="radio" name="f" id="f-wait">
+  <input class="f" type="radio" name="f" id="f-links">
+  <div class="tabs">
+    <label for="f-all">전체</label>
+    <label for="f-done">완료<small>12</small></label>
+    <label for="f-wait">대기<small>11</small></label>
+    <label for="f-links">링크<small>5</small></label>
+  </div>
+
+  <section class="panel p-done">
+    <div class="sec-h"><h2>완료</h2><span class="n">12</span><span class="ln"></span></div>
+    <ul class="list">
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">11/29 일</span></div>
+        <p class="t">가고시마 공항 → 숙소 약국·편의점 경로</p>
+        <p class="d">일요일 16:30 이후 영업하는 3곳 확인</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">11/30 월</span></div>
+        <p class="t">가고시마 골프 후 숙소 길목 편의점 2곳</p>
+        <p class="d">직진 경로에서 우회 2분 · 24시간 2곳</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">11/29~12/5</span></div>
+        <p class="t">가고시마 일주일 날씨 조회</p>
+        <p class="d">출국일 흐린 뒤 맑음 9~16℃ · 12/1 맑음 23℃</p>
+        <div class="lks">
+          <a class="lk" href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&amp;area_code=460100">기상청 예보</a>
+        </div>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">5건</span></div>
+        <p class="t">호텔 다이닝 예약 5건 캘린더 등록</p>
+        <p class="d">12/8 18:00로 정정 · 2월 4건은 12:00·18:00 그대로</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">12/3~6</span></div>
+        <p class="t">12/3~6 골프 4일치 캘린더 등록</p>
+        <p class="d">조편성·티타임까지 반영</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">11/30·12/1</span></div>
+        <p class="t">가고시마 골프 2일 캘린더</p>
+        <p class="d">숙소 출발 권장 시각까지 계산해 반영</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">오늘 18:00</span></div>
+        <p class="t">오늘 18:00 저녁 약속 캘린더 등록</p>
+        <p class="d">18:00~20:00 · 장소는 받는 대로 채움</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">11/29</span></div>
+        <p class="t">11/29 인천공항 T2 출발 시각 계산</p>
+        <p class="d">여유 12:15~12:20 · 최소 12:35~12:40</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">오늘</span></div>
+        <p class="t">무료 응모 4건 제출</p>
+        <p class="d">오늘 참여 5회</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">09:40</span></div>
+        <p class="t">오실장 비서실 대시보드 배포</p>
+        <p class="d">아이폰 홈 화면 앱 주소로 갱신</p>
+        <div class="lks">
+          <a class="lk" href="https://harryseung-svg.github.io/osiljang-office/">비서실 열기</a>
+        </div>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">08:26</span></div>
+        <p class="t">WHOOP 11/28 확정 리포트 발송</p>
+        <p class="d">아침 집계 반영해 확정 수치로 재발송</p>
+      </li>
+      <li class="row done">
+        <div class="hd"><span class="badge done">완료</span><span class="when">11/27 밤</span></div>
+        <p class="t">통신 11월 청구 상세 조회</p>
+        <p class="d">요금 구성·할인 항목 확인</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="panel p-wait">
+    <div class="sec-h"><h2>대기</h2><span class="n">11</span><span class="ln"></span></div>
+    <ul class="list">
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">11/29 10:00</span></div>
+        <p class="t">거래처 대표 생신 전화 알림</p>
+        <p class="d">11/29 10:00 알림 예약됨</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">마감 11/30</span></div>
+        <p class="t">연말 갈라 디너 (12/9)</p>
+        <p class="d">참석·동반 여부 결정 · 회신 마감 11/30</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">오늘 18:00</span></div>
+        <p class="t">오늘 18:00 저녁 약속 장소</p>
+        <p class="d">장소 미정</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">11/30 09:00</span></div>
+        <p class="t">11/30 09:00 미팅 ↔ 09:36 골프</p>
+        <p class="d">출국일 아침 36분 차 · 조정 필요</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">2027-01-03</span></div>
+        <p class="t">도쿄 항공·숙소 겹침</p>
+        <p class="d">항공 2건 병존 · 숙소 하루 겹침</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">12/3~6</span></div>
+        <p class="t">12/3~6 골프 티오프 확정</p>
+        <p class="d">확정 시각 오면 4일치 갱신</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">11/27</span></div>
+        <p class="t">카드 사용내역 메일</p>
+        <p class="d">잠긴 첨부 · 열어 볼지 결정</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">12/8 18:00</span></div>
+        <p class="t">12/8 다이닝 예약 정정 확인</p>
+        <p class="d">18:30 → 18:00 정정 반영</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">6시간 간격</span></div>
+        <p class="t">애플워치 출고 알림 감시</p>
+        <p class="d">6시간 간격 자동 확인</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">2027-01-05·07</span></div>
+        <p class="t">2월 신칸센 그란클래스 예매</p>
+        <p class="d">09:50 오픈 대기 · 결제 카드 등록 필요</p>
+      </li>
+      <li class="row wait">
+        <div class="hd"><span class="badge wait">대기</span><span class="when">2027-06-04</span></div>
+        <p class="t">2027년 7월 골프 부킹 알림</p>
+        <p class="d">18:55 알림 → 19:00 오픈</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="panel p-links">
+    <div class="sec-h"><h2>링크 모음</h2><span class="n">5</span><span class="ln"></span></div>
+    <ul class="list">
+      <li class="lnk"><a href="https://harryseung-svg.github.io/osiljang-office/">
+        <span class="ic">↗</span>
+        <span class="lt"><b>오실장 비서실</b><span>아이폰 홈 화면 앱 · 지휘실·회의실·현황</span></span>
+        <span class="go">›</span>
+      </a></li>
+      <li class="lnk"><a href="https://harryseung-svg.github.io/osiljang-office/오실장-작업현황.html">
+        <span class="ic">↗</span>
+        <span class="lt"><b>오실장 작업현황 (공개본)</b><span>이 페이지의 공개 주소</span></span>
+        <span class="go">›</span>
+      </a></li>
+      <li class="lnk"><a href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&amp;area_code=460100">
+        <span class="ic">↗</span>
+        <span class="lt"><b>기상청 가고시마 예보</b><span>일주일 예보</span></span>
+        <span class="go">›</span>
+      </a></li>
+      <li class="lnk"><a href="https://rent.toyota.co.jp/">
+        <span class="ic">↗</span>
+        <span class="lt"><b>토요타 렌터카 예약</b><span>예약 확인·변경 · 공식 사이트</span></span>
+        <span class="go">›</span>
+      </a></li>
+      <li class="lnk"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E9%B9%BF%E5%85%90%E5%B3%B6%E7%A9%BA%E6%B8%AF">
+        <span class="ic">↗</span>
+        <span class="lt"><b>가고시마 공항 지도</b><span>공항 주변 렌터카·편의점</span></span>
+        <span class="go">›</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <p class="foot"><b>2026-11-28 15:30 기준 · 공개판.</b><br>개인 일정·연락처·예약번호·금액·건강 수치는 뺀 공개용 화면입니다. 갱신은 매일 오전 9시 43분 자동 반영.<br>오실장 비서실: <a href="https://harryseung-svg.github.io/osiljang-office/">https://harryseung-svg.github.io/osiljang-office/</a></p>
+</div>
+</body>
+</html>
