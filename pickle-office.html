@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>피클 사무실</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="피클 사무실" />
+<meta name="theme-color" content="#0b1120" />
+<link rel="apple-touch-icon" sizes="180x180" href="./pickle-office-icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./pickle-office-icon-192.png" />
+<link rel="manifest" href="./pickle-office-manifest.json" />
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #ec4899;
+    --accent-soft: #fdf2f8;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --purple: #7c3aed;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263244;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f472b6;
+      --accent-soft: rgba(236, 72, 153, 0.14);
+      --blue: #60a5fa;
+      --blue-soft: rgba(37, 99, 235, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(5, 150, 105, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(217, 119, 6, 0.16);
+      --purple: #a78bfa;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+  .auth-gate {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 22px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .auth-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    margin: 0 auto;
+    box-shadow: 0 6px 18px rgba(236, 72, 153, 0.22);
+  }
+  .auth-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    cursor: pointer;
+  }
+  .auth-err {
+    font-size: 12.5px;
+    color: #ef4444;
+    display: none;
+  }
+  .app-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .rtdb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--green);
+    box-shadow: 0 0 0 3px var(--green-soft);
+    flex-shrink: 0;
+  }
+  .rtdb-dot.err {
+    background: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  }
+  .call-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(236, 72, 153, 0.28);
+    white-space: nowrap;
+  }
+  .board-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .board-row {
+    display: grid;
+    grid-template-columns: 54px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+  .board-row:active { background: var(--surface-2); }
+  .board-badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    padding: 3px 0;
+    border-radius: 6px;
+  }
+  .b-decision { background: var(--accent-soft); color: var(--accent); }
+  .b-status { background: var(--blue-soft); color: var(--blue); }
+  .b-correction { background: var(--amber-soft); color: var(--amber); }
+  .board-val {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .board-edit-hint { font-size: 11px; color: var(--muted); }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 5px;
+    border-radius: 12px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--text);
+    color: var(--surface);
+  }
+  .poll-tag { font-size: 10px; opacity: 0.75; }
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .room-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .room-head { display: flex; justify-content: space-between; align-items: center; }
+  .room-name { font-weight: 700; font-size: 14.5px; }
+  .room-count { font-size: 11.5px; color: var(--muted); }
+  .room-desc { font-size: 12px; color: var(--muted); }
+  .member-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .member-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .member-dot { width: 7px; height: 7px; border-radius: 999px; }
+  .role-badge {
+    font-size: 10px;
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .move-bar {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .move-targets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip-btn.selected { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .poll-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .poll-status { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .presets-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .feed-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    min-height: 220px;
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .msg-item {
+    border-left: 3px solid var(--accent);
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .msg-time { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: auto; }
+  .msg-body { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .composer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sender-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .input-row { display: flex; gap: 8px; }
+  .text-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 14px;
+    outline: none;
+  }
+  .send-btn {
+    border: none;
+    background: var(--text);
+    color: var(--surface);
+    border-radius: 10px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .card-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .block-title { margin: 0; font-size: 15px; font-weight: 700; }
+  .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+</style>
+</head>
+<body>
+
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <img class="auth-icon" src="./pickle-office-icon-192.png" alt="피클 사무실" />
+    <h1 style="margin:0;font-size:20px;font-weight:800;">🏢 피클 사무실</h1>
+    <p style="margin:0;font-size:13px;color:var(--muted);">회장님 전용 실시간 사무실입니다.<br/>허용된 Google 계정으로 로그인해 주세요.</p>
+    <button class="auth-btn" id="loginBtn" onclick="signInGoogle()">Google 계정으로 로그인</button>
+    <div class="auth-err" id="authErr"></div>
+  </div>
+</div>
+
+<div class="app-shell" id="appShell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="rtdb-dot" id="rtdbDot" title="Firebase RTDB 연결 상태"></span>
+      <h1 class="brand-title">🏢 피클 사무실</h1>
+    </div>
+    <a href="pickle://chat" class="call-btn">📣 피클 부르기</a>
+  </header>
+
+  <section class="board-card" aria-label="결정 상태 교정 보드">
+    <div class="board-row" onclick="openBoardModal('decision')">
+      <span class="board-badge b-decision">결정</span>
+      <span class="board-val" id="boardDecision">-</span>
+      <span class="board-edit-hint">수정</span>
+    </div>
+    <div class="board-row" onclick="openBoardModal('status')">
+      <span class="board-badge b-status">상태</span>
+      <span class="board-val" id="boardStatus">-</span>
+      <span class="board-edit-hint">수정</span>
+    </div>
+    <div class="board-row" onclick="openBoardModal('correction')">
+      <span class="board-badge b-correction">교정</span>
+      <span class="board-val" id="boardCorrection">-</span>
+      <span class="board-edit-hint">수정</span>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="map" onclick="switchTab('map')">🗺️ 사무실</button>
+    <button class="tab-btn" data-tab="meeting" onclick="switchTab('meeting')">🎙️ 회의실 <span class="poll-tag">실시간</span></button>
+    <button class="tab-btn" data-tab="forum" onclick="switchTab('forum')">💬 토론방</button>
+    <button class="tab-btn" data-tab="assist" onclick="switchTab('assist')">🛠️ 보조</button>
+  </nav>
+
+  <section class="panel active" id="panel-map">
+    <div id="moveBar" class="move-bar" style="display:none;">
+      <div style="font-size:13px;font-weight:700;" id="moveLabel">멤버 이동</div>
+      <div class="move-targets" id="moveTargets"></div>
+    </div>
+    <div class="rooms-grid" id="roomsGrid"></div>
+  </section>
+
+  <section class="panel" id="panel-meeting">
+    <div class="poll-bar">
+      <div class="poll-status">
+        <span class="rtdb-dot" id="pollDot"></span>
+        <span id="pollLabel">RTDB 실시간 동기화 중</span>
+      </div>
+      <span style="color:var(--muted);font-size:11px;" id="pollTime">--:--:--</span>
+    </div>
+    <div class="presets-wrap" id="presetsWrap"></div>
+    <div class="feed-box" id="meetingFeed"></div>
+    <div class="composer">
+      <div class="sender-row" id="meetingSenders"></div>
+      <div class="input-row">
+        <input class="text-input" id="meetingInput" placeholder="회의실 안건이나 발언 입력..." onkeydown="if(event.key==='Enter')sendMsg('meeting')" />
+        <button class="send-btn" onclick="sendMsg('meeting')">발언</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-forum">
+    <div class="feed-box" id="forumFeed"></div>
+    <div class="composer">
+      <div class="sender-row" id="forumSenders"></div>
+      <div class="input-row">
+        <input class="text-input" id="forumInput" placeholder="자유 의견이나 피드백 남기기..." onkeydown="if(event.key==='Enter')sendMsg('forum')" />
+        <button class="send-btn" onclick="sendMsg('forum')">등록</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-assist">
+    <div class="card-block">
+      <h2 class="block-title">📋 3줄 보드 상세 편집</h2>
+      <div>
+        <label class="field-label">결정</label>
+        <input class="text-input" id="editDecision" style="width:100%" />
+      </div>
+      <div>
+        <label class="field-label">상태</label>
+        <input class="text-input" id="editStatus" style="width:100%" />
+      </div>
+      <div>
+        <label class="field-label">교정</label>
+        <input class="text-input" id="editCorrection" style="width:100%" />
+      </div>
+      <button class="send-btn" style="padding:11px;" onclick="saveAllBoard()">보드 저장 및 RTDB 동기화</button>
+    </div>
+
+    <div class="card-block">
+      <h2 class="block-title">🚪 새 사무실 방 추가</h2>
+      <div class="input-row">
+        <input class="text-input" id="newRoomIcon" value="📌" style="flex:0 0 54px;text-align:center;" />
+        <input class="text-input" id="newRoomName" placeholder="방 이름 (예: 리서치랩)" />
+      </div>
+      <input class="text-input" id="newRoomDesc" placeholder="공간 설명" />
+      <button class="send-btn" style="padding:11px;" onclick="createRoom()">방 생성</button>
+    </div>
+
+    <div class="card-block">
+      <h2 class="block-title">🔐 계정 및 RTDB 연결</h2>
+      <div style="font-size:12.5px;color:var(--muted);" id="rtdbInfo">연결 확인 중...</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="chip-btn" onclick="signOutGoogle()">로그아웃</button>
+        <a href="pickle://chat" class="call-btn">📣 피클 앱 열기</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="boardModal">
+  <div class="modal-box">
+    <div style="font-weight:700;font-size:15px;" id="modalTitle">보드 수정</div>
+    <input class="text-input" id="modalInput" />
+    <div class="modal-actions">
+      <button class="chip-btn" onclick="closeBoardModal()">취소</button>
+      <button class="send-btn" style="padding:8px 14px;" onclick="saveSingleBoard()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCG8kn4f9j3G4MwcZukmz3GC0y9Jt5a1Kg",
+  authDomain: "pickle-office-hs-710808.firebaseapp.com",
+  databaseURL: "https://pickle-office-hs-710808-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "pickle-office-hs-710808",
+  storageBucket: "pickle-office-hs-710808.firebasestorage.app",
+  messagingSenderId: "50423055743",
+  appId: "1:50423055743:web:80daa02864787e1e38064a"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+const ALLOWED_EMAIL = "harryseung@gmail.com";
+
+const SENDERS = [
+  { id: "owner", name: "회장님", role: "의사결정", color: "#7C3AED" },
+  { id: "osiljang", name: "오실장", role: "수석비서", color: "#EC4899" },
+  { id: "claude", name: "클로드", role: "전략·분석", color: "#D97706" },
+  { id: "gemini", name: "제미나이", role: "리서치", color: "#2563EB" },
+  { id: "gpt", name: "지피티", role: "기획·문서", color: "#059669" }
+];
+
+const DEFAULT_PRESETS = [
+  { id: "p1", label: "오늘의 우선순위 점검", icon: "🎯", text: "[안건] 오늘 처리할 핵심 우선순위 3가지를 정리합니다." },
+  { id: "p2", label: "신규 아이디어 브레인스토밍", icon: "💡", text: "[안건] 새로운 기획 아이디어와 실행 방안을 논의합니다." },
+  { id: "p3", label: "리스크·이슈 사전 점검", icon: "🛡️", text: "[안건] 진행 중인 과제의 잠재 리스크와 대응책을 점검합니다." },
+  { id: "p4", label: "문장·보고서 톤 교정", icon: "✍️", text: "[안건] 외부 전달용 문장과 보고서 핵심 요약을 다듬습니다." }
+];
+
+let state = {
+  board: { decision: "-", status: "-", correction: "-" },
+  rooms: [],
+  members: [],
+  meeting_messages: [],
+  forum_messages: []
+};
+
+let activeTab = sessionStorage.getItem("office_tab") || "map";
+let selectedMemberId = null;
+let selectedSender = { meeting: "owner", forum: "owner" };
+let editingBoardKey = null;
+let rtdbListener = null;
+
+function esc(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById("authErr");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+function signInGoogle() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  auth.signInWithPopup(provider).catch(err => {
+    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+      auth.signInWithRedirect(provider);
+    } else {
+      showAuthError("로그인 오류: " + (err.message || err.code));
+    }
+  });
+}
+
+function signOutGoogle() {
+  if (rtdbListener) {
+    db.ref("/").off("value", rtdbListener);
+    rtdbListener = null;
+  }
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(user => {
+  const gate = document.getElementById("authGate");
+  const shell = document.getElementById("appShell");
+  if (!user) {
+    gate.style.display = "flex";
+    shell.style.display = "none";
+    return;
+  }
+  if ((user.email || "").toLowerCase() !== ALLOWED_EMAIL) {
+    showAuthError("허용되지 않은 계정입니다: " + user.email);
+    auth.signOut();
+    return;
+  }
+  gate.style.display = "none";
+  shell.style.display = "flex";
+  document.getElementById("rtdbInfo").innerHTML =
+    `프로젝트: <b>pickle-office-hs-710808</b><br/>로그인: <b>${esc(user.email)}</b><br/>상태: 실시간 동기화 중`;
+  startRealtimeSync();
+});
+
+function toArray(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  return Object.keys(val).map(k => ({ ...val[k], id: val[k].id || k }));
+}
+
+function startRealtimeSync() {
+  if (rtdbListener) return;
+  rtdbListener = db.ref("/").on("value", snap => {
+    const d = snap.val() || {};
+    state.board = d.board || { decision: "-", status: "-", correction: "-" };
+    state.rooms = toArray(d.rooms).sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
+    state.members = toArray(d.members);
+    state.meeting_messages = toArray(d.meeting_messages).slice(-40);
+    state.forum_messages = toArray(d.forum_messages).slice(-40);
+    document.getElementById("rtdbDot").classList.remove("err");
+    const now = new Date();
+    document.getElementById("pollTime").textContent = now.toTimeString().slice(0, 8);
+    render();
+  }, err => {
+    document.getElementById("rtdbDot").classList.add("err");
+    document.getElementById("rtdbInfo").textContent = "RTDB 오류: " + err.message;
+  });
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  sessionStorage.setItem("office_tab", tab);
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+}
+
+function render() {
+  const b = state.board || {};
+  document.getElementById("boardDecision").textContent = b.decision || "-";
+  document.getElementById("boardStatus").textContent = b.status || "-";
+  document.getElementById("boardCorrection").textContent = b.correction || "-";
+  document.getElementById("editDecision").value = b.decision || "";
+  document.getElementById("editStatus").value = b.status || "";
+  document.getElementById("editCorrection").value = b.correction || "";
+
+  renderRooms();
+  renderPresets();
+  renderFeed("meeting", state.meeting_messages || []);
+  renderFeed("forum", state.forum_messages || []);
+  renderSenders("meeting");
+  renderSenders("forum");
+}
+
+function renderRooms() {
+  const grid = document.getElementById("roomsGrid");
+  grid.innerHTML = state.rooms.map(r => {
+    const inside = state.members.filter(m => m.room_id === r.id);
+    const chips = inside.length
+      ? inside.map(m => `
+          <div class="member-chip" style="border-color:${esc(m.color)}" onclick="selectMember('${esc(m.id)}')">
+            <span class="member-dot" style="background:${esc(m.color)}"></span>
+            <span>${esc(m.name)}</span>
+            <span class="role-badge" style="background:${esc(m.color)}">${esc(m.role)}</span>
+          </div>`).join("")
+      : `<span style="font-size:12px;color:var(--muted);">현재 비어 있음</span>`;
+    return `
+      <div class="room-card">
+        <div class="room-head">
+          <div class="room-name">${esc(r.icon)} ${esc(r.name)}</div>
+          <span class="room-count">${inside.length}명</span>
+        </div>
+        <div class="room-desc">${esc(r.desc)}</div>
+        <div class="member-list">${chips}</div>
+      </div>`;
+  }).join("");
+}
+
+function selectMember(mid) {
+  selectedMemberId = selectedMemberId === mid ? null : mid;
+  const bar = document.getElementById("moveBar");
+  if (!selectedMemberId) {
+    bar.style.display = "none";
+    return;
+  }
+  const m = state.members.find(x => x.id === selectedMemberId);
+  if (!m) return;
+  document.getElementById("moveLabel").textContent = `${m.name} (${m.role}) 이동할 방 선택:`;
+  document.getElementById("moveTargets").innerHTML = state.rooms.map(r => `
+    <button class="chip-btn ${m.room_id === r.id ? 'selected' : ''}" onclick="moveMember('${esc(m.id)}','${esc(r.id)}')">
+      ${esc(r.icon)} ${esc(r.name)}
+    </button>
+  `).join("");
+  bar.style.display = "flex";
+}
+
+function moveMember(memberId, roomId) {
+  db.ref("members/" + memberId + "/room_id").set(roomId);
+  selectedMemberId = null;
+  document.getElementById("moveBar").style.display = "none";
+}
+
+function renderPresets() {
+  document.getElementById("presetsWrap").innerHTML = DEFAULT_PRESETS.map(p => `
+    <button class="preset-btn" onclick="triggerPreset('${esc(p.id)}')">${esc(p.icon)} ${esc(p.label)}</button>
+  `).join("");
+}
+
+function triggerPreset(pid) {
+  const p = DEFAULT_PRESETS.find(x => x.id === pid);
+  if (!p) return;
+  const nowStr = new Date().toTimeString().slice(0, 5);
+  db.ref("meeting_messages").push({
+    channel: "meeting",
+    sender_id: "owner",
+    sender_name: "회장님",
+    sender_role: "의사결정",
+    sender_color: "#7C3AED",
+    body: p.text,
+    created_at: nowStr
+  });
+  db.ref("board/status").set("회의 진행: " + p.label);
+}
+
+function renderFeed(ch, list) {
+  const box = document.getElementById(ch === "meeting" ? "meetingFeed" : "forumFeed");
+  if (!list.length) {
+    box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);padding:8px;">아직 메시지가 없습니다.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(m => `
+    <div class="msg-item" style="border-left-color:${esc(m.sender_color)}">
+      <div class="msg-meta">
+        <span>${esc(m.sender_name)}</span>
+        <span class="role-badge" style="background:${esc(m.sender_color)}">${esc(m.sender_role)}</span>
+        <span class="msg-time">${esc(m.created_at)}</span>
+      </div>
+      <div class="msg-body">${esc(m.body)}</div>
+    </div>
+  `).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderSenders(ch) {
+  const wrap = document.getElementById(ch === "meeting" ? "meetingSenders" : "forumSenders");
+  wrap.innerHTML = SENDERS.map(s => `
+    <button class="chip-btn ${selectedSender[ch] === s.id ? 'selected' : ''}" onclick="pickSender('${ch}','${s.id}')">
+      ${esc(s.name)}
+    </button>
+  `).join("");
+}
+
+function pickSender(ch, sid) {
+  selectedSender[ch] = sid;
+  renderSenders(ch);
+}
+
+function sendMsg(ch) {
+  const input = document.getElementById(ch === "meeting" ? "meetingInput" : "forumInput");
+  const body = input.value.trim();
+  if (!body) return;
+  input.value = "";
+  const s = SENDERS.find(x => x.id === selectedSender[ch]) || SENDERS[0];
+  const nowStr = new Date().toTimeString().slice(0, 5);
+  db.ref(ch === "meeting" ? "meeting_messages" : "forum_messages").push({
+    channel: ch,
+    sender_id: s.id,
+    sender_name: s.name,
+    sender_role: s.role,
+    sender_color: s.color,
+    body,
+    created_at: nowStr
+  });
+}
+
+function openBoardModal(key) {
+  editingBoardKey = key;
+  const titles = { decision: "결정 수정", status: "상태 수정", correction: "교정 수정" };
+  document.getElementById("modalTitle").textContent = titles[key] || "보드 수정";
+  document.getElementById("modalInput").value = (state.board && state.board[key]) || "";
+  document.getElementById("boardModal").classList.add("open");
+}
+
+function closeBoardModal() {
+  document.getElementById("boardModal").classList.remove("open");
+  editingBoardKey = null;
+}
+
+function saveSingleBoard() {
+  if (!editingBoardKey) return;
+  const val = document.getElementById("modalInput").value.trim();
+  db.ref("board/" + editingBoardKey).set(val);
+  closeBoardModal();
+}
+
+function saveAllBoard() {
+  db.ref("board").set({
+    decision: document.getElementById("editDecision").value.trim(),
+    status: document.getElementById("editStatus").value.trim(),
+    correction: document.getElementById("editCorrection").value.trim()
+  });
+}
+
+function createRoom() {
+  const icon = document.getElementById("newRoomIcon").value.trim() || "📌";
+  const name = document.getElementById("newRoomName").value.trim();
+  const desc = document.getElementById("newRoomDesc").value.trim() || "신규 공간";
+  if (!name) return;
+  const id = "room-" + Math.random().toString(16).slice(2, 8);
+  db.ref("rooms/" + id).set({
+    id,
+    name,
+    icon,
+    desc,
+    sort_order: state.rooms.length + 1
+  });
+  document.getElementById("newRoomName").value = "";
+  document.getElementById("newRoomDesc").value = "";
+  switchTab("map");
+}
+
+switchTab(activeTab);
+</script>
+</body>
+</html>
