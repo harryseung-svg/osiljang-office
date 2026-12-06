@@ -1,5 +1,5 @@
 /* 오실장 비서실 오프라인 캐시 — 온라인이면 항상 새 화면, 끊기면 마지막 화면 */
-const CACHE = "osiljang-2026-12-05";
+const CACHE = "osiljang-2026-12-06";
 const ASSETS = ["./", "./index.html", "./office-bg-1200.jpg", "./manifest.json",
                 "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 
